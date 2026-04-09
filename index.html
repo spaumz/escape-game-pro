@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ez LAN – Quiz CS2 Expert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Exo+2:wght@400;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Exo 2', sans-serif;
+  background: radial-gradient(ellipse at 60% 80%, #0f2a1a 0%, #0a1a0e 40%, #050d07 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+#stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.star { position: absolute; border-radius: 50%; background: #7fffb0; }
+.app { width: 100%; max-width: 440px; position: relative; z-index: 2; }
+.card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(80,200,120,0.3);
+  border-radius: 24px;
+  padding: 32px 28px;
+  text-align: center;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: fadeUp 0.35s ease;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.logo { font-family:'Orbitron',monospace; font-size:15px; letter-spacing:3px; color:#4ade80; text-transform:uppercase; margin-bottom:4px; }
+.subtitle { font-size:12px; color:#2d5a3d; letter-spacing:1px; margin-bottom:22px; }
+.progress-bar-wrap { background:rgba(255,255,255,0.07); border-radius:20px; height:5px; margin-bottom:8px; overflow:hidden; }
+.progress-bar { height:100%; border-radius:20px; background:linear-gradient(90deg,#16a34a,#4ade80,#facc15); transition:width 0.4s ease; }
+.step-label { font-size:11px; color:#2d5a3d; letter-spacing:1px; margin-bottom:20px; }
+.question { font-size:17px; color:#dcfce7; line-height:1.6; margin-bottom:20px; min-height:54px; }
+.question small { font-size:13px; color:#4d7a5a; display:block; margin-top:6px; }
+.photo-wrap { margin-bottom:18px; border-radius:14px; overflow:hidden; border:1px solid rgba(74,222,128,0.3); }
+.photo-wrap img { width:100%; display:block; max-height:220px; object-fit:cover; }
+input[type="text"] {
+  width:100%; padding:14px 16px; border-radius:12px;
+  border:1px solid rgba(74,222,128,0.35);
+  background:rgba(255,255,255,0.06); color:#fff;
+  font-size:15px; font-family:'Exo 2',sans-serif;
+  text-align:center; outline:none;
+  transition:border-color 0.2s,box-shadow 0.2s; margin-bottom:14px;
+}
+input[type="text"]:focus { border-color:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,0.15); }
+input[type="text"]::placeholder { color:#2d5a3d; }
+.choices-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.choice-btn {
+  padding: 12px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(74,222,128,0.25);
+  background: rgba(255,255,255,0.05);
+  color: #dcfce7;
+  font-size: 14px;
+  font-family: 'Exo 2', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  text-align: center;
+}
+.choice-btn:hover { background: rgba(74,222,128,0.12); border-color: #4ade80; }
+.choice-btn:active { transform: scale(0.97); }
+.choice-btn.selected { background: rgba(74,222,128,0.2); border-color: #4ade80; color: #4ade80; font-weight: 600; }
+button.validate {
+  width:100%; padding:14px; border:none; border-radius:12px;
+  font-size:15px; font-weight:600; font-family:'Exo 2',sans-serif;
+  letter-spacing:1px; cursor:pointer;
+  background:linear-gradient(90deg,#16a34a,#4ade80);
+  color:#052e16; transition:opacity 0.2s,transform 0.1s;
+}
+button.validate:hover { opacity:0.88; }
+button.validate:active { transform:scale(0.97); }
+.feedback { min-height:22px; font-size:13px; margin-top:12px; letter-spacing:0.5px; }
+.feedback.ok { color:#4ade80; }
+.feedback.ko { color:#f87171; }
+.hint { font-size:12px; color:#2d5a3d; margin-top:14px; }
+.end-title { font-family:'Orbitron',monospace; font-size:22px; color:#4ade80; margin-bottom:14px; letter-spacing:2px; line-height:1.4; }
+.end-sub { font-size:15px; color:#86efac; margin-bottom:12px; line-height:1.6; }
+.end-score { font-family:'Orbitron',monospace; font-size:36px; color:#facc15; margin: 20px 0; }
+.end-label { font-size:12px; color:#2d5a3d; letter-spacing:2px; }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div class="app">
+  <div class="card" id="app"></div>
+</div>
+
+<script>
+(function() {
+  const wrap = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random() * 1.8 + 0.4;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;opacity:${(Math.random()*0.3+0.08).toFixed(2)}`;
+    wrap.appendChild(s);
+  }
+})();
+
+const allGames = [
+  {
+    q: "Combien y a-t-il de secondes dans une partie de 13 manches sur CS2 ?",
+    hint: "1 manche = 1min55",
+    check: a => a.trim() === "1495"
+  },
+  {
+    q: "Combien de temps faut-il pour planter la bombe dans CS2 ?",
+    hint: "En secondes (format : X.X)",
+    check: a => {
+      const v = a.trim().toLowerCase().replace(/\s/g,"").replace(",",".");
+      return v === "3.2" || v === "3.2s" || v === "3.2sec" || v === "3secondes" || v === "3,2secondes";
+    }
+  },
+  {
+    q: "Combien y a-t-il de balles dans le chargeur du M4A1-S ?",
+    check: a => a.trim() === "20"
+  },
+  {
+    q: "Quel est le pistolet de CS2 avec la plus grande pénétration d'armure ?",
+    check: a => {
+      const v = a.trim().toLowerCase();
+      return v.includes("desert") || v.includes("deagle") || v === "dea";
+    }
+  },
+  {
+    q: "L'auto'noob c'est pour les ?",
+    check: a => a.trim().toLowerCase().includes("noob")
+  },
+  {
+    q: "Quelle est cette map ?",
+    img: "https://pub-89c43e406b6f434ab5f7576b35c3b3cc.r2.dev/2026/04/anubis.webp",
+    check: a => a.trim().toLowerCase() === "anubis"
+  },
+  {
+    q: "Quelle est cette map ?",
+    img: "https://pub-89c43e406b6f434ab5f7576b35c3b3cc.r2.dev/2026/04/ancien.webp",
+    check: a => a.trim().toLowerCase() === "ancient"
+  },
+  {
+    q: "Quelle est cette map ?",
+    img: "https://pub-89c43e406b6f434ab5f7576b35c3b3cc.r2.dev/2026/04/Dust-2.webp",
+    check: a => {
+      const v = a.trim().toLowerCase().replace(/[-\s]/g,"");
+      return v === "dust2" || v === "dustii" || v === "dust2" || v.includes("dust");
+    }
+  },
+  {
+    q: "Quelle est cette map ?",
+    img: "https://pub-89c43e406b6f434ab5f7576b35c3b3cc.r2.dev/2026/04/mirage.webp",
+    check: a => a.trim().toLowerCase() === "mirage"
+  },
+  {
+    type: "choice",
+    q: "Entre le Desert Eagle et le Nova, quelle arme se recharge le plus vite ?",
+    choices: ["Desert Eagle", "Nova"],
+    check: a => a.toLowerCase() === "nova"
+  },
+  {
+    type: "choice",
+    q: "Entre l'AK-47 et le M4A1-S, quelle arme se recharge le plus vite ?",
+    choices: ["AK-47", "M4A1-S"],
+    check: a => a.toLowerCase().includes("ak")
+  },
+  {
+    q: "Quelle arme CS2 a le plus de Dégâts Par Seconde ?",
+    check: a => a.trim().toLowerCase().includes("negev") || a.trim().toLowerCase().includes("neguev")
+  },
+  {
+    q: "Quel est cette arme ?",
+    img: "https://pub-89c43e406b6f434ab5f7576b35c3b3cc.r2.dev/2026/04/CZ-75.webp",
+    check: a => {
+      const v = a.trim().toLowerCase().replace(/[-\s]/g,"");
+      return v.includes("cz") || v.includes("cz75");
+    }
+  }
+];
+
+let games = [], step = 0, msg = "", msgType = "", selectedChoice = null;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function init() {
+  games = shuffle(allGames);
+  step = 0; msg = ""; msgType = ""; selectedChoice = null;
+  render();
+}
+
+function renderChoices(choices) {
+  return `<div class="choices-grid">${choices.map(c => `
+    <div class="choice-btn" data-val="${c}" onclick="selectChoice(this)">${c}</div>
+  `).join('')}</div>`;
+}
+
+window.selectChoice = function(el) {
+  document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedChoice = el.dataset.val;
+};
+
+function render() {
+  if (step >= games.length) { endGame(); return; }
+  const pct = Math.round((step / games.length) * 100);
+  const g = games[step];
+  const isChoice = g.type === "choice";
+  selectedChoice = null;
+
+  document.getElementById('app').innerHTML = `
+    <div class="logo">Ez LAN – CS2 Expert</div>
+    <div class="subtitle">Prouve que tu connais le jeu</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="step-label">QUESTION ${step + 1} / ${games.length}</div>
+    <div class="question">${g.q}${g.hint ? `<small>${g.hint}</small>` : ""}</div>
+    ${g.img ? `<div class="photo-wrap"><img src="${g.img}" alt="Identifie cette map ou arme"></div>` : ""}
+    ${isChoice
+      ? renderChoices(g.choices)
+      : `<input type="text" id="ans" placeholder="Ta réponse..." autocomplete="off">`
+    }
+    <button class="validate" onclick="submitAns()">Valider</button>
+    <div class="feedback ${msgType}">${msg}</div>
+    ${isChoice ? "" : `<div class="hint">Appuie sur Entrée pour valider</div>`}
+  `;
+
+  if (!isChoice) {
+    const inp = document.getElementById('ans');
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitAns(); });
+    setTimeout(() => { if (inp) inp.focus(); }, 50);
+  }
+}
+
+window.submitAns = function() {
+  const g = games[step];
+  let val = "";
+  if (g.type === "choice") {
+    if (!selectedChoice) { msg = "Sélectionne une réponse !"; msgType = "ko"; render(); return; }
+    val = selectedChoice;
+  } else {
+    val = document.getElementById('ans')?.value || "";
+  }
+
+  if (g.check(val)) {
+    msg = "✓ Correct !"; msgType = "ok"; step++;
+    setTimeout(() => { msg = ""; msgType = ""; render(); }, 500);
+  } else {
+    msg = "✗ Mauvaise réponse, réessaie !"; msgType = "ko";
+    render();
+  }
+};
+
+function endGame() {
+  document.getElementById('app').innerHTML = `
+    <div class="end-label">QUIZ TERMINÉ</div>
+    <div class="end-title">Tu es un vrai joueur CS2 !</div>
+    <div class="end-score">13 / 13</div>
+    <div class="end-sub">
+      Impressionnant — tu maîtrises CS2 sur le bout des doigts.<br>
+      Félicitations et bonne LAN à toi !
+    </div>
+  `;
+}
+
+init();
+</script>
+</body>
+</html>
